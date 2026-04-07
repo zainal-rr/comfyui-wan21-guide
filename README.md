@@ -1,86 +1,118 @@
-# ComfyUI Wan 2.1 Image to Video Generation Guide
+# ComfyUI Wan 2.1 Image to Video Generation
 
-## Complete Replication Guide
-**Author:** Brian (OpenClaw AI Assistant)  
-**Date:** 7 April 2026  
-**Purpose:** Full step by step guide to replicate the ComfyUI Wan 2.1 i2v setup on RunPod
+A personal project exploring AI video generation using the Wan 2.1 14B model running on cloud GPU infrastructure via RunPod.
 
----
-
-## Overview
-
-This guide documents how to set up ComfyUI with the Wan 2.1 14B image to video model on a RunPod cloud GPU. By the end of this guide, you will be able to generate 5 second videos from a single image using AI, with optional LoRA support for custom styles and motion.
-
-**What you will need:**
-- A RunPod account (runpod.io)
-- At least USD 10 in RunPod credits
-- A source image to animate
-- Basic familiarity with web browsers
+This repository contains the workflow configuration, startup script, and documentation for replicating the setup.
 
 ---
 
-## Part 1: RunPod Account and Pod Setup
+## What This Project Does
 
-### Step 1: Create RunPod Account
+Takes a single reference image and generates a short animated video using the Wan 2.1 image to video AI model. The model animates the subject in the image based on a text prompt describing the desired motion.
 
-1. Go to https://runpod.io
-2. Sign up with your email
-3. Go to Billing and add a minimum of USD 10 in credits
-
-### Step 2: Deploy a GPU Pod
-
-1. Go to https://www.runpod.io/console/pods
-2. Click **Deploy** (the plus button)
-3. Select **A100 SXM4 80GB** as your GPU
-   - This has 80GB VRAM which is sufficient for the 14B model with no memory tricks needed
-   - Cost is approximately USD 1.50 to 2.50 per hour
-   - RTX 4090 (24GB) can work but requires memory optimizations
-4. Click **Customize Deployment**
-5. Set the following:
-   - Container disk: **30 GB**
-   - Volume disk: **50 GB**
-   - Expose HTTP Ports: **8188, 8888**
-   - Enable SSH: **Yes**
-6. Click **Deploy**
-
-### Step 3: Add SSH Key (Required for Remote Access)
-
-Before deploying, add your SSH public key to RunPod:
-
-1. On your Mac, open Terminal and run:
-   ```
-   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
-   cat ~/.ssh/id_ed25519.pub
-   ```
-2. Copy the output
-3. Go to RunPod Settings → SSH Public Keys
-4. Paste your key and save
-5. **Stop and restart your pod** for the key to take effect
-
-### Step 4: Access Your Pod
-
-Once the pod is running, find your connection details in the RunPod console:
-- ComfyUI browser: `https://[your-pod-id]-8188.proxy.runpod.net`
-- Jupyter browser: `https://[your-pod-id]-8888.proxy.runpod.net`
-- SSH: `ssh root@[IP] -p [PORT] -i ~/.ssh/id_ed25519`
+Example use case: input a photo of a person → output a 5 second video of that person dancing.
 
 ---
 
-## Part 2: Installing ComfyUI and Dependencies
+## Infrastructure
 
-### Step 1: Open the Web Terminal
+| Component | Details |
+|---|---|
+| Cloud Provider | RunPod |
+| GPU | NVIDIA A100 SXM4 80GB |
+| GPU VRAM | 80 GB |
+| Container Disk | 30 GB |
+| Volume Disk | 50 GB |
+| Exposed Ports | 8188 (ComfyUI) and 8888 (Jupyter) |
+| Approximate Cost | USD 1.50 to 2.50 per hour |
 
-In the RunPod console, click **Connect** then **Web Terminal**.
+The A100 SXM4 with 80GB VRAM is recommended because the Wan 2.1 14B model requires approximately 40GB VRAM when loaded with its text encoder. Smaller GPUs like the RTX 4090 (24GB) can run it but require additional memory management techniques (block swapping).
 
-### Step 2: Install All Dependencies
+---
 
-Run this single command (it installs everything at once):
+## AI Models Used
+
+All models are from Hugging Face under the Comfy-Org Wan 2.1 repackaged collection.
+
+| Model | File | Size | Purpose |
+|---|---|---|---|
+| Diffusion model | wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors | 16 GB | Core video generation model |
+| Text encoder | umt5_xxl_fp16.safetensors | 11 GB | Converts text prompts to model embeddings |
+| VAE | wan_2.1_vae.safetensors | 243 MB | Encodes and decodes video frames |
+| CLIP Vision | clip_vision_h.safetensors | 1.2 GB | Encodes the reference image |
+
+---
+
+## Software Stack
+
+| Software | Purpose |
+|---|---|
+| ComfyUI 0.18.1 | Node based AI workflow interface |
+| ComfyUI WanVideoWrapper | Custom nodes for Wan 2.1 model support |
+| ComfyUI VideoHelperSuite | Video output and format conversion nodes |
+| Python 3.11 | Runtime environment |
+| PyTorch 2.4.1 + CUDA 12.4 | GPU acceleration |
+
+---
+
+## Repository Contents
+
+| File | Description |
+|---|---|
+| README.md | This documentation file |
+| i2v_wan21_workflow.json | Complete ComfyUI workflow ready to import |
+| start_comfyui.sh | Startup script for RunPod pod |
+
+---
+
+## How to Replicate This Setup
+
+### Step 1: Create a RunPod Account
+
+Go to runpod.io and create an account. Add a minimum of USD 10 in credits via the Billing section.
+
+### Step 2: Add Your SSH Key
+
+Before deploying a pod, add your SSH public key to your RunPod account.
+
+On your Mac or Linux machine:
+
+```
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub
+```
+
+Copy the output. Go to RunPod Settings then SSH Public Keys, paste the key and save.
+
+### Step 3: Deploy a Pod
+
+In the RunPod console, click Deploy and configure:
+
+- GPU: A100 SXM4 80GB (recommended) or RTX 4090 (requires extra config)
+- Container disk: 30 GB
+- Volume disk: 50 GB
+- Expose HTTP Ports: 8188 and 8888
+- Enable SSH terminal: Yes
+
+Deploy the pod and wait for it to reach Running status.
+
+### Step 4: Connect to Your Pod
+
+Access your pod through:
+
+- ComfyUI interface: `https://[your-pod-id]-8188.proxy.runpod.net`
+- Jupyter file browser: `https://[your-pod-id]-8888.proxy.runpod.net`
+- SSH: shown in the RunPod console under Connect
+
+### Step 5: Install ComfyUI and Dependencies
+
+Open the web terminal in RunPod and run:
 
 ```
 pip install sqlalchemy alembic tqdm gguf accelerate opencv-python imageio-ffmpeg ftfy diffusers peft protobuf pyloudnorm av torchsde einops aiohttp pydantic comfy-aimdo comfy-kitchen scipy
 ```
 
-### Step 3: Clone and Set Up ComfyUI
+Then clone ComfyUI:
 
 ```
 cd /workspace
@@ -89,7 +121,7 @@ cd ComfyUI
 pip install -r requirements.txt
 ```
 
-### Step 4: Install Custom Nodes
+Install the custom nodes:
 
 ```
 cd /workspace/ComfyUI/custom_nodes
@@ -98,278 +130,162 @@ git clone https://github.com/kijai/ComfyUI-WanVideoWrapper.git
 pip install -r ComfyUI-WanVideoWrapper/requirements.txt
 ```
 
-### Step 5: Create the Startup Script
+### Step 6: Upload the Startup Script
 
-This script ensures all dependencies are reinstalled if the container resets. Save it to the persistent volume so it survives restarts:
+Upload `start_comfyui.sh` from this repository to `/workspace/` on your pod using the Jupyter file browser.
 
-Create a file at `/workspace/start_comfyui.sh` with this content:
+Every time the pod restarts, run:
 
-```
-#!/bin/bash
-echo "Installing dependencies..."
-pip install -q -r /workspace/ComfyUI/requirements.txt
-pip install -q av torchsde einops aiohttp pydantic gguf accelerate opencv-python imageio-ffmpeg ftfy diffusers peft pyloudnorm comfy-aimdo comfy-kitchen scipy
-echo "Starting ComfyUI..."
-cd /workspace/ComfyUI && python main.py --listen 0.0.0.0 --port 8188
-```
-
-Every time you restart the pod, just run:
 ```
 bash /workspace/start_comfyui.sh
 ```
 
----
+This reinstalls all Python dependencies (which are lost on container restart) and starts ComfyUI automatically.
 
-## Part 3: Downloading the AI Models
+### Step 7: Download the AI Models
 
-All models must be downloaded to the persistent volume (`/workspace`). Run these commands in the web terminal:
+Run the following in the web terminal. All models download to the persistent volume and survive pod restarts.
 
 ```
 cd /workspace/ComfyUI/models
 mkdir -p diffusion_models text_encoders vae clip_vision loras
 ```
 
-### Download the Main Diffusion Model (16GB)
+Download all four models (can run simultaneously):
 
 ```
 wget -O diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors"
-```
 
-### Download the Text Encoder (11GB)
-
-```
 wget -O text_encoders/umt5_xxl_fp16.safetensors "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp16.safetensors"
-```
 
-### Download the VAE (243MB)
-
-```
 wget -O vae/wan_2.1_vae.safetensors "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors"
-```
 
-### Download CLIP Vision (1.2GB)
-
-```
 wget -O clip_vision/clip_vision_h.safetensors "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors"
 ```
 
-**Tip:** You can run all four downloads simultaneously by adding `&` after each wget command and `wait` at the end.
+### Step 8: Import the Workflow
+
+1. Open ComfyUI at `https://[your-pod-id]-8188.proxy.runpod.net`
+2. Upload `i2v_wan21_workflow.json` from this repository to `/workspace/ComfyUI/user/default/workflows/` via Jupyter
+3. In ComfyUI click the menu icon, go to Workflows, and select `i2v_wan21`
+
+### Step 9: Generate Your First Video
+
+1. Upload your reference image in the Load Image node
+2. Fill in your positive and negative prompts in the WanVideoTextEncode node
+3. Click Queue
+4. Wait approximately 5 to 8 minutes for the A100 to finish
+5. Download the output video from the ComfyUI output panel or via Jupyter at `workspace/ComfyUI/output/`
 
 ---
 
-## Part 4: Starting ComfyUI
+## Workflow Node Architecture
 
-Once models are downloaded, start ComfyUI:
-
-```
-cd /workspace/ComfyUI
-python main.py --listen 0.0.0.0 --port 8188
-```
-
-Then open your browser and go to:
-`https://[your-pod-id]-8188.proxy.runpod.net`
-
-You should see the ComfyUI interface.
-
----
-
-## Part 5: The Workflow
-
-### Node Structure
-
-The complete i2v workflow connects nodes in this order:
+The workflow uses the following node chain:
 
 ```
 WanVideoLoraSelect (optional)
-        ↓ lora
-WanVideoModelLoader ──────────────────────────────────────────→ WanVideoSampler
-                                                                        ↑
-LoadWanVideoT5TextEncoder → WanVideoTextEncode ──────────────→ text_embeds
-                                                                        ↑
-CLIPVisionLoader → WanVideoClipVisionEncode → WanVideoImageToVideoEncode → image_embeds
-                           ↑                          ↑
-LoadImage ─────────────────┘──────────────────────────┘
-                                                       ↑
-WanVideoVAELoader ─────────────────────────────────────┘──────→ WanVideoDecode → VHS_VideoCombine
+         |
+         v lora (optional)
+WanVideoModelLoader
+         |
+         v WANVIDEOMODEL
+         |
+         +----------------------------> WanVideoSampler <----+----+
+                                               |              |    |
+LoadWanVideoT5TextEncoder                      |              |    |
+         |                                     |              |    |
+         v                                     |              |    |
+WanVideoTextEncode --------------------------> text_embeds    |    |
+                                                              |    |
+CLIPVisionLoader                                              |    |
+         |                                                    |    |
+         v                                                    |    |
+WanVideoClipVisionEncode <-- LoadImage                        |    |
+         |                                                    |    |
+         v clip_embeds                                        |    |
+WanVideoImageToVideoEncode <-- LoadImage (start_image)        |    |
+         |      ^                                             |    |
+         |      | vae                                         |    |
+         v      |                                             |    |
+WanVideoVAELoader -----------------------------------------> image_embeds
+                                                              |
+                                               WanVideoSampler
+                                                      |
+                                                      v
+                                               WanVideoDecode <-- WanVideoVAELoader
+                                                      |
+                                                      v
+                                               VHS_VideoCombine (saves MP4)
 ```
-
-### Installing the Workflow
-
-1. Create the folder: `/workspace/ComfyUI/user/default/workflows/`
-2. Upload the `i2v_wan21.json` file via Jupyter file browser
-3. In ComfyUI, click the menu icon → Workflows → i2v_wan21
-
-### Key Node Settings
-
-**WanVideoModelLoader:**
-- Model: `wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors`
-- Base precision: `bf16`
-- Quantization: `disabled`
-- Load device: `main_device` (for 80GB GPU) or `offload_device` (for 24GB GPU)
-
-**LoadWanVideoT5TextEncoder:**
-- Model: `umt5_xxl_fp16.safetensors`
-- Precision: `bf16`
-
-**WanVideoTextEncode:**
-- Positive prompt: your text describing the scene and motion
-- Negative prompt: things to avoid
-- Device: `gpu` (for 80GB) or `cpu` (for 24GB)
-
-**WanVideoImageToVideoEncode:**
-- Width: 832
-- Height: 480
-- Frames: 81 (5 seconds at 16fps) or 160 (10 seconds)
-- noise_aug_strength: 0.07 (sweet spot for motion without distortion)
-
-**WanVideoSampler:**
-- Steps: 40
-- CFG: 6.0
-- Shift: 8.0
-- Seed: any number (change for different results)
-- Scheduler: `unipc`
-
-**VHS_VideoCombine:**
-- Frame rate: 16
-- Format: `video/h264-mp4`
-- Filename prefix: `wan_i2v`
 
 ---
 
-## Part 6: Prompt Engineering for Best Results
+## Generation Settings
 
-### Prompt Formula
+| Setting | Value | Notes |
+|---|---|---|
+| Steps | 40 | Higher than default for better quality |
+| CFG | 6.0 | Guidance scale |
+| Shift | 8.0 | Noise schedule shift for 480p |
+| Scheduler | unipc | Most stable option for Wan 2.1 |
+| noise aug strength | 0.07 | Sweet spot for natural motion |
+| Resolution | 832 x 480 | Native resolution for this model |
+| Frames | 81 | 5 seconds at 16fps |
+| Output format | MP4 H264 | Universal playback |
+| Output FPS | 16 | Standard for Wan 2.1 |
 
-```
-[Subject description] + [Dance style] + [Motion description] + [Camera instruction] + [Quality terms]
-```
+### Notes on noise_aug_strength
 
-### Example Positive Prompt for Dancing
+This parameter controls how much the model can deviate from the source image to generate motion:
 
-```
-A beautiful young woman with long dark hair wearing a tight black mini dress and black stockings dancing gracefully, fluid hip-hop dance moves, swaying hips, arms moving rhythmically, hair flowing, confident smile, slim figure, slender body, sharp facial features, static shot, fixed camera, tripod shot, modern interior background, cinematic lighting, photorealistic, high quality, 4K, smooth natural motion
-```
-
-### Example Negative Prompt
-
-```
-cartoon, anime, illustration, blurry, low quality, deformed, distorted, bad anatomy, extra limbs, mutated, flickering, jittery, choppy motion, morphing, melting, warping, camera movement, panning, zooming, watermark
-```
-
-### Important Tips
-
-1. **Always add "static shot, fixed camera, tripod shot"** to prevent the AI from moving the camera instead of the character
-2. **Be specific about dance style** (fluid hip-hop, ballet, contemporary) not just "dancing"
-3. **Match the prompt to what is visible in the image** — do not describe body parts not visible in the frame
-4. **For the source image:** Use full body shots with clean backgrounds for best results. Avoid selfies with outstretched arms.
+- 0.0: Video is very stiff, minimal motion
+- 0.05 to 0.10: Good balance, natural looking motion (recommended)
+- 0.2 and above: Dynamic motion but causes distortion and identity loss
 
 ---
 
-## Part 7: Adding LoRA Models
+## Optional LoRA Support
 
-### What is a LoRA?
+LoRA (Low Rank Adaptation) files can be added to customize the motion style or appearance. Upload LoRA files to `/workspace/ComfyUI/models/loras/` via Jupyter.
 
-LoRA (Low Rank Adaptation) is a small file that modifies the AI model's behavior to add specific styles or motion patterns. For example, a dancing LoRA can make the character move in a specific dance style.
-
-### LoRA Compatibility Requirements
-
-Your LoRA must be trained specifically for **Wan 2.1**. Incompatible LoRAs:
-- LTX LoRAs: will not work at all (different architecture)
-- SDXL LoRAs: will not work (different architecture)  
-- Wan 2.2 LoRAs: may partially work but results are unpredictable
-
-### Uploading a LoRA
-
-1. Open Jupyter at `https://[pod-id]-8888.proxy.runpod.net`
-2. Navigate to `workspace → ComfyUI → models → loras`
-3. Click the upload button and upload your `.safetensors` LoRA file
-4. Wait for the upload to complete fully before using it
-
-**Important:** Always verify the upload is complete. An incomplete upload causes a safetensors corruption error.
-
-### LoRA Node Connection
-
-The `WanVideoLoraSelect` node connects to the optional `lora` input on `WanVideoModelLoader`. This is the correct and official way.
-
-**Critical setting:** Always set `merge_loras = false` when using fp8 models. The fp8 model does not support LoRA merging.
-
-### Adding Multiple LoRAs
-
-To chain multiple LoRAs:
-1. Add a second `WanVideoLoraSelect` node
-2. Connect the first LoRA's output to the second LoRA's `prev_lora` input
-3. The final LoRA connects to the model loader
+Important notes:
+- LoRA must be trained specifically for Wan 2.1 to work correctly
+- LTX Video LoRAs and SDXL LoRAs are not compatible
+- The `WanVideoLoraSelect` node connects to the optional `lora` input on `WanVideoModelLoader`
+- Always set `merge_loras = false` when using fp8 quantized models
 
 ---
 
-## Part 8: Troubleshooting Common Errors
+## Troubleshooting
 
-### Error: safetensors incomplete metadata
-
-**Cause:** A model file was corrupted during download or upload.  
-**Fix:** Delete the file and re-download. Use `wget` directly instead of uploading via Jupyter for large files.
-
-### Error: Out of Memory (OOM)
-
-**Cause:** Not enough VRAM on GPU.  
-**Fix on 24GB GPU:**
-- Add `WanVideoBlockSwap` node with 40 blocks connected to model loader
-- Set load device to `offload_device`
-- Set text encoding device to `cpu`
-- Run ComfyUI with `--lowvram` flag
-
-**Fix:** Upgrade to A100 80GB which eliminates all OOM issues.
-
-### Error: merge_loras ValueError
-
-**Cause:** LoRA merge is enabled but fp8 model does not support it.  
-**Fix:** Set `merge_loras = false` in `WanVideoLoraSelect` node.
-
-### Error: Port white screen or 502
-
-**Cause:** ComfyUI is still loading or crashed.  
-**Fix:** Wait 30 seconds and refresh. If still broken, check the web terminal for errors.
-
-### Dependencies Lost After Restart
-
-**Cause:** Container reset loses pip installs.  
-**Fix:** Run `bash /workspace/start_comfyui.sh` after every pod restart.
+| Error | Cause | Fix |
+|---|---|---|
+| safetensors incomplete metadata | Corrupted model file | Delete and re-download using wget directly |
+| Out of Memory | Not enough VRAM | Use A100 80GB or enable block swap for 24GB GPUs |
+| merge_loras ValueError | Merge enabled with fp8 model | Set merge_loras = false in LoRA select node |
+| White screen or 502 on port 8188 | ComfyUI still starting | Wait 30 seconds and refresh the browser |
+| Dependencies missing after restart | Container layer reset | Run bash /workspace/start_comfyui.sh |
+| Workflow nodes appear empty | Browser cache | Press Ctrl Shift R then reload the workflow |
+| LoRA has no visible effect | Incompatible LoRA architecture | Confirm LoRA is trained for Wan 2.1 |
 
 ---
 
-## Part 9: Downloading Your Generated Video
+## Cost Management
 
-After generation completes, the video appears in the ComfyUI output panel on the right side. Click it to download directly to your computer.
+RunPod charges by the hour while the pod is running, even when idle.
 
-Alternatively, access the file via Jupyter at:
-`workspace → ComfyUI → output → wan_i2v_XXXXX.mp4`
-
----
-
-## Part 10: Cost Management
-
-- **Stop your pod when not in use** — you are charged per hour even when idle
+- Stop the pod via the RunPod console after each session
 - A100 SXM4 costs approximately USD 1.50 to 2.50 per hour
-- A 5 second video generation takes approximately 5 to 8 minutes
-- Always stop the pod via RunPod console after your session
+- A 5 second video takes approximately 5 to 8 minutes to generate
+- All models and outputs are saved on the volume disk and persist between sessions
 
 ---
 
-## Quick Reference Card
+## References
 
-| Item | Value |
-|---|---|
-| GPU Recommended | A100 SXM4 80GB |
-| Main Model Size | 16GB |
-| Text Encoder Size | 11GB |
-| Total Disk Needed | 50GB volume |
-| Steps | 40 |
-| CFG | 6.0 |
-| Shift | 8.0 |
-| Scheduler | unipc |
-| noise aug | 0.07 |
-| Resolution | 832 x 480 |
-| Frames for 5s | 81 |
-| Frames for 10s | 160 |
-| Output format | MP4 H264 |
-| Output FPS | 16 |
+- ComfyUI: https://github.com/comfyanonymous/ComfyUI
+- ComfyUI WanVideoWrapper: https://github.com/kijai/ComfyUI-WanVideoWrapper
+- ComfyUI VideoHelperSuite: https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite
+- Wan 2.1 models on Hugging Face: https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged
+- RunPod: https://runpod.io
