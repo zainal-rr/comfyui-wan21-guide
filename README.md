@@ -10,7 +10,6 @@ This repository contains the workflow configuration, startup script, and documen
 
 Takes a single reference image and generates a short animated video using the Wan 2.1 image to video AI model. The model animates the subject in the image based on a text prompt describing the desired motion.
 
-Example use case: input a photo of a person → output a 5 second video of that person dancing.
 
 ---
 
